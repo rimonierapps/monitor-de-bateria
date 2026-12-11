@@ -1,8 +1,8 @@
-# Monitor de Bateria v1 — experimental
+# Monitor de Bateria v2 — experimental
 Aplicativo offline para consultar e arquivar o histórico de bateria. A interface tem navegação diária por deslize, calendário e visões semanal/mensal. O dia começa às 05h locais. A coleta é tentada ao abrir e diariamente, sem serviço permanente.
 
 ## Instalação
-Em Actions, abra a execução bem-sucedida de Compilar APK v1 e baixe o artefato. Extraia o APK e instale.
+Em Actions, abra a execução bem-sucedida de Compilar APK v2 e baixe o artefato. Extraia o APK e instale.
 
 ## Permissões de diagnóstico
 Com ADB autorizado, execute:

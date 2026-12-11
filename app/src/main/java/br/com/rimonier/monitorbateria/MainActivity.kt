@@ -104,7 +104,7 @@ class MainActivity:Activity(){
    if(Build.VERSION.SDK_INT>=30){val i=w.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout());t=i.top;bt=i.bottom}else{t=w.systemWindowInsetTop;bt=w.systemWindowInsetBottom}
    v.setPadding(dp(12),t+dp(8),dp(12),bt+dp(8));w}
   r.requestApplyInsets()
-  r.addView(text("Monitor de Bateria v1",22f))
+  r.addView(text("Monitor de Bateria v2",22f))
   val tabs=row(); listOf("Diário","Semanal","Mensal").forEachIndexed{i,s->tabs.addView(button(s){period=i;render()},LinearLayout.LayoutParams(0,dp(44),1f))};r.addView(tabs)
   val nav=row();nav.addView(button("‹"){move(-1)});nav.addView(button(date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))){DatePickerDialog(this,{_,y,m,d->date=LocalDate.of(y,m+1,d).coerceAtMost(Store.today());render()},date.year,date.monthValue-1,date.dayOfMonth).show()},LinearLayout.LayoutParams(0,dp(48),1f));nav.addView(button("›"){move(1)});r.addView(nav)
   val start=when(period){1->date.minusDays(6);2->date.withDayOfMonth(1);else->date}

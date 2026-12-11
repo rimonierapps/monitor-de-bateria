@@ -1,4 +1,4 @@
-name: Compilar APK v1
+name: Compilar APK v2
 on:
   workflow_dispatch:
   push:
@@ -23,27 +23,27 @@ jobs:
       - name: Compilar
         run: gradle :app:assembleDebug --no-daemon --stacktrace
       - name: Renomear APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk Monitor-de-Bateria-v1.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk Monitor-de-Bateria-v2.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Monitor-de-Bateria-v1
-          path: Monitor-de-Bateria-v1.apk
+          name: Monitor-de-Bateria-v2
+          path: Monitor-de-Bateria-v2.apk
       - name: Publicar em Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1-build${{ github.run_number }}
-          name: Monitor de Bateria v1 (build ${{ github.run_number }})
-          files: Monitor-de-Bateria-v1.apk
+          tag_name: v2-build${{ github.run_number }}
+          name: Monitor de Bateria v2 (build ${{ github.run_number }})
+          files: Monitor-de-Bateria-v2.apk
       - name: Enviar APK pelo Telegram
         if: ${{ env.TG_TOKEN != '' && env.TG_CHAT != '' }}
         run: |
           curl -sS -f "https://api.telegram.org/bot${TG_TOKEN}/sendDocument" \
             --form-string "chat_id=${TG_CHAT}" \
-            --form-string "caption=Monitor de Bateria v1 (build ${{ github.run_number }})" \
-            -F "document=@Monitor-de-Bateria-v1.apk" > /dev/null
+            --form-string "caption=Monitor de Bateria v2 (build ${{ github.run_number }})" \
+            -F "document=@Monitor-de-Bateria-v2.apk" > /dev/null
       - name: Avisar falha pelo Telegram
         if: ${{ failure() && env.TG_TOKEN != '' && env.TG_CHAT != '' }}
         run: |
           curl -sS -f "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
             --form-string "chat_id=${TG_CHAT}" \
-            --form-string "text=Monitor de Bateria v1: falha. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" > /dev/null
+            --form-string "text=Monitor de Bateria v2: falha. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" > /dev/null
