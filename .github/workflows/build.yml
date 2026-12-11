@@ -4,23 +4,46 @@ on:
   push:
     branches: [main]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      TG_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle :app:assembleDebug --stacktrace
+      - name: Compilar
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+      - name: Renomear APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk Monitor-de-Bateria-v1.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Monitor-de-Bateria-v1
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: Monitor-de-Bateria-v1.apk
+      - name: Publicar em Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1-build${{ github.run_number }}
+          name: Monitor de Bateria v1 (build ${{ github.run_number }})
+          files: Monitor-de-Bateria-v1.apk
+      - name: Enviar APK pelo Telegram
+        if: ${{ env.TG_TOKEN != '' && env.TG_CHAT != '' }}
+        run: |
+          curl -sS -f "https://api.telegram.org/bot${TG_TOKEN}/sendDocument" \
+            --form-string "chat_id=${TG_CHAT}" \
+            --form-string "caption=Monitor de Bateria v1 (build ${{ github.run_number }})" \
+            -F "document=@Monitor-de-Bateria-v1.apk" > /dev/null
+      - name: Avisar falha pelo Telegram
+        if: ${{ failure() && env.TG_TOKEN != '' && env.TG_CHAT != '' }}
+        run: |
+          curl -sS -f "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
+            --form-string "chat_id=${TG_CHAT}" \
+            --form-string "text=Monitor de Bateria v1: falha. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" > /dev/null
