@@ -1,22 +1,38 @@
-# Monitor de Bateria v2 — experimental
-Aplicativo offline para consultar e arquivar o histórico de bateria. A interface tem navegação diária por deslize, calendário e visões semanal/mensal. O dia começa às 05h locais. A coleta é tentada ao abrir e diariamente, sem serviço permanente.
+# Monitor de Bateria v3
+
+Aplicativo offline (sem internet, sem envio de dados) para acompanhar a bateria do Poco X8 Pro ao longo do tempo.
+O dia começa às 05h por padrão (configurável em Config.).
 
 ## Instalação
-Em Actions, abra a execução bem-sucedida de Compilar APK v2 e baixe o artefato. Extraia o APK e instale.
+O APK chega pelo Telegram (rimonier_bot) a cada compilação, e também fica em Releases e no artefato do Actions.
+A chave de assinatura é fixa: a V3 instala por cima da V2 sem perder registros.
+(A V2 foi a última que exigiu desinstalar a anterior.)
 
-## Permissões de diagnóstico
-Com ADB autorizado, execute:
-```
-adb shell pm grant br.com.rimonier.monitorbateria android.permission.DUMP
-adb shell pm grant br.com.rimonier.monitorbateria android.permission.PACKAGE_USAGE_STATS
-```
-Abra o app e toque Atualizar. Autorize alarmes exatos nas configurações se disponíveis. A coleta pode ser impedida pelo HyperOS ou pelo encerramento forçado. As permissões não garantem que o processo consiga executar dumpsys; a tela indica se a recuperação falhar. Não é necessário root.
+## Permissões
+- **Histórico nativo** (recupera os dias anteriores): no PC, com depuração USB autorizada:
+  `adb shell pm grant br.com.rimonier.monitorbateria android.permission.DUMP`
+- **Acesso de uso** (tela e tempo por app): botão Permissões > Abrir acesso de uso.
+- **Notificações**: pedidas ao ativar um alarme em Config.
+- No HyperOS, libere o app em Início automático e deixe a economia de bateria dele em Sem restrições.
 
-## Limitações desta versão
-O parser do histórico nativo ainda precisa ser validado no POCO X8 Pro. O gráfico não interpola lacunas superiores a seis horas. Consumo e carga são somas das variações observadas, não medições em mAh. Tempo de tela é parcial; estimativa restante e tempo ativo ainda não implementados. CSV é compartilhado como texto. PNG e JSON exportáveis, alarmes configuráveis e agregações estatísticas completas são pendentes. Não há upload de dados.
+## Como os dados são coletados
+- **Histórico nativo**: `dumpsys batterystats --history`, importado ao abrir o app, às 05h e a cada ~12 h.
+- **Coleta própria**: um registro a cada ~15 min (o Android pode atrasar em Doze), com horário real, nível, carga, tela, modo e versão do sistema.
+- **Acesso de uso**: eventos de tela dos últimos dias, quando a permissão está concedida.
+- Os registros são **permanentes** (arquivos de texto só de acréscimo). Nada é descartado.
+- A origem de cada dado é guardada (sistema, app) e aparece no gráfico: verde = sistema, azul = app, faixa vermelha = sem dados. Nada é interpolado.
 
-## Diagnóstico
-```
-adb shell run-as br.com.rimonier.monitorbateria cat files/diagnostic.txt
-```
-O diagnóstico pode conter nomes de aplicativos e eventos privados; revise antes de compartilhar.
+## Métricas
+Consumo (pontos), consumo médio em pontos por hora, cobertura e lacunas, tela ligada, tempo ativo (CPU desperta),
+modos de energia, restante estimado com confiabilidade, tempo em primeiro plano por app (não é mAh),
+comparativo por versão do sistema e modo, evolução semanal.
+
+## Exportar
+CSV, JSON e PNG são salvos em Downloads/MonitorBateria (PNG em Imagens/MonitorBateria) e podem ser compartilhados.
+"Diagnóstico do sistema" salva um arquivo com o resultado da leitura do histórico para depuração.
+
+## Limites conhecidos
+- O Android não informa Ultimate e Balanceado: escolha o modo manualmente em Config. (a economia padrão é detectada).
+- Consumo por app em mAh não é acessível sem root; é mostrado o tempo em primeiro plano.
+- Métricas proprietárias da Xiaomi podem não existir no BatteryStats.
+- Alarmes são verificados a cada ~15 min, não no instante exato.

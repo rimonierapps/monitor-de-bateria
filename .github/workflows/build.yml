@@ -1,4 +1,4 @@
-name: Compilar APK v2
+name: Compilar APK v3
 on:
   workflow_dispatch:
   push:
@@ -21,29 +21,39 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Compilar
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+        shell: bash
+        run: gradle :app:assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
       - name: Renomear APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk Monitor-de-Bateria-v2.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk Monitor-de-Bateria-v3.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Monitor-de-Bateria-v2
-          path: Monitor-de-Bateria-v2.apk
+          name: Monitor-de-Bateria-v3
+          path: Monitor-de-Bateria-v3.apk
       - name: Publicar em Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2-build${{ github.run_number }}
-          name: Monitor de Bateria v2 (build ${{ github.run_number }})
-          files: Monitor-de-Bateria-v2.apk
+          tag_name: v3-build${{ github.run_number }}
+          name: Monitor de Bateria v3 (build ${{ github.run_number }})
+          files: Monitor-de-Bateria-v3.apk
       - name: Enviar APK pelo Telegram
         if: ${{ env.TG_TOKEN != '' && env.TG_CHAT != '' }}
         run: |
           curl -sS -f "https://api.telegram.org/bot${TG_TOKEN}/sendDocument" \
             --form-string "chat_id=${TG_CHAT}" \
-            --form-string "caption=Monitor de Bateria v2 (build ${{ github.run_number }})" \
-            -F "document=@Monitor-de-Bateria-v2.apk" > /dev/null
+            --form-string "caption=Monitor de Bateria v3 (build ${{ github.run_number }})" \
+            -F "document=@Monitor-de-Bateria-v3.apk" > /dev/null
       - name: Avisar falha pelo Telegram
         if: ${{ failure() && env.TG_TOKEN != '' && env.TG_CHAT != '' }}
         run: |
-          curl -sS -f "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
-            --form-string "chat_id=${TG_CHAT}" \
-            --form-string "text=Monitor de Bateria v2: falha. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" > /dev/null
+          if [ -f build.log ]; then
+            grep -E "^e: |error:|FAILED|What went wrong" -A3 build.log | head -60 > erros.txt || true
+            [ -s erros.txt ] || tail -40 build.log > erros.txt
+            curl -sS -f "https://api.telegram.org/bot${TG_TOKEN}/sendDocument" \
+              --form-string "chat_id=${TG_CHAT}" \
+              --form-string "caption=Monitor de Bateria v3: falha. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+              -F "document=@erros.txt" > /dev/null
+          else
+            curl -sS -f "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
+              --form-string "chat_id=${TG_CHAT}" \
+              --form-string "text=Monitor de Bateria v3: falha. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" > /dev/null
+          fi
